@@ -1,0 +1,47 @@
+.form-panel {
+  max-width: 620px;
+}
+
+.invoice-form {
+  display: grid;
+  gap: 20px;
+  margin-top: 28px;
+}
+
+.details-group {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.invoice-notice {
+  margin: 0;
+  color: #70758a;
+  font-size: 13px;
+}
+
+.invoice-form .primary-button {
+  justify-self: start;
+  margin-top: 0;
+}
+
+.save-success {
+  margin: 0;
+  color: #167347;
+  font-size: 14px;
+}
+
+.secondary-button.add-detail {
+  justify-self: start;
+  border-color: #d7d1ff;
+  background: #efedff;
+  color: #4539c0;
+}
+
+.secondary-button.add-detail:hover {
+  background: #e2deff;
+}
+

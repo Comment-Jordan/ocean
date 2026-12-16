@@ -1,0 +1,79 @@
+.sidebar {
+  flex: 0 0 240px;
+  padding: 24px 16px;
+  border-right: 1px solid #e8eaf0;
+  background: #fff;
+}
+
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 8px;
+  color: #171a2b;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.app-brand .brand-mark {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  font-size: 18px;
+}
+
+.sidebar-nav {
+  display: grid;
+  gap: 5px;
+  margin-top: 40px;
+}
+
+.sidebar-label {
+  margin: 0 12px 8px;
+  color: #85899a;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.nav-item {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: #62677a;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.nav-item:hover {
+  background: #f5f6fa;
+}
+
+.nav-item.active {
+  background: #efedff;
+  color: #5548e8;
+}
+
+@media (max-width: 560px) {
+  .sidebar {
+    flex-basis: auto;
+    padding: 16px 20px;
+    border-right: 0;
+    border-bottom: 1px solid #e8eaf0;
+  }
+
+  .sidebar-nav {
+    display: flex;
+    margin-top: 16px;
+  }
+
+  .sidebar-label {
+    display: none;
+  }
+}

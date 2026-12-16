@@ -1,0 +1,79 @@
+.invoice-detail {
+  min-width: 0;
+  margin: 0;
+  padding: 20px;
+  border: 1px solid #dfe2eb;
+  border-radius: 10px;
+}
+
+.invoice-detail legend {
+  padding: 0 6px;
+  color: #292d40;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.detail-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 16px;
+}
+
+.invoice-field {
+  display: grid;
+  gap: 8px;
+}
+
+.invoice-field-wide {
+  grid-column: 1 / -1;
+}
+
+.invoice-field label {
+  color: #292d40;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.invoice-field input,
+.invoice-field select,
+.invoice-field textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid #dfe2eb;
+  border-radius: 9px;
+  background: #fff;
+  color: #171a2b;
+  font: inherit;
+  font-size: 14px;
+}
+
+.invoice-field textarea {
+  resize: vertical;
+}
+
+.invoice-field input:focus,
+.invoice-field select:focus,
+.invoice-field textarea:focus {
+  border-color: #6558eb;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(101, 88, 235, 0.14);
+}
+
+.secondary-button.remove-detail {
+  margin-top: 20px;
+  border-color: #b42335;
+  background: #b42335;
+  color: #fff;
+}
+
+.secondary-button.remove-detail:hover {
+  border-color: #941c2b;
+  background: #941c2b;
+}
+
+@media (max-width: 560px) {
+  .detail-fields {
+    grid-template-columns: 1fr;
+  }
+}

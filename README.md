@@ -15,6 +15,34 @@ Supabase Auth confirma una sesión. Inicia sesión con un usuario existente en
 **Authentication → Users** de Supabase. El SDK conserva y restaura la sesión al
 recargar la página.
 
+Después de iniciar sesión, el menú lateral permite acceder al inicio y a la
+solicitud, donde se pueden agregar o quitar detalles de factura. Los datos
+maestros se generan al guardar: el usuario autenticado y la fecha UTC. El menú
+está separado en `src/layouts/Sidebar.tsx`, con sus estilos en
+`src/layouts/Sidebar.css`.
+
+Los selectores del formulario consultan las tablas `proveedor`, `concepto_solicitud`,
+`banco` y `cambio_moneda`, usando las columnas `id` y `nombre`. Los usuarios autenticados
+necesitan permisos de lectura y políticas RLS adecuadas para estas tablas.
+
+### Guardar solicitudes
+
+Ejecuta, en orden, `supabase/migrations/20261216165730_create_solicitud_pago_rpc.sql`
+y `supabase/migrations/20261216172731_fix_cambio_moneda_bigint.sql` en el SQL
+Editor de Supabase antes de usar **Guardar**. La segunda migración requiere que
+`cambio_moneda.id` y `detalle_solicitud.cambio_moneda` sean de tipo `bigint`. La
+función inserta la solicitud y sus detalles en una sola transacción,
+seleccionando para cada banco la cuenta activa con mayor `id`. Si no hay una
+cuenta activa accesible o falla una inserción, se revierte toda la solicitud.
+
+La función usa los permisos del usuario autenticado. Configura los privilegios
+de `INSERT` y las políticas RLS correspondientes para `solicitud_pago` y
+`detalle_solicitud`, y los privilegios de `SELECT` y políticas RLS para
+`solicitud_pago` (necesarios para devolver el ID), `cuenta_bancaria` y
+`cambio_moneda`. Las políticas de inserción deben impedir que un usuario cree
+solicitudes o detalles en nombre de otros usuarios. No desactives RLS para
+resolver errores de permisos.
+
 Para consultar una tabla desde un componente:
 
 ```ts

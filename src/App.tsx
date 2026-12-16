@@ -1,5 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { User } from '@supabase/supabase-js'
+import FormPage from './FormPage'
+import Sidebar, { type Page } from './layouts/Sidebar'
 import { supabase } from './lib/supabase'
 import './App.css'
 
@@ -10,6 +12,7 @@ function App() {
   const [password, setPassword] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
+  const [page, setPage] = useState<Page>('home')
 
   useEffect(() => {
     const {
@@ -118,33 +121,38 @@ function App() {
   }
 
   return (
-    <main className="app-shell">
-      <header className="app-header">
-        <a className="app-brand" href="/" aria-label="Inicio">
-          <span className="brand-mark" aria-hidden="true">
-            O
-          </span>
-          <span>Ocean</span>
-        </a>
-        <div className="account-controls">
-          <span className="account-email">{user.email}</span>
-          <button className="secondary-button" type="button" onClick={handleLogout}>
-            Cerrar sesión
-          </button>
-        </div>
-      </header>
+    <div className="app-shell">
+      <Sidebar page={page} onNavigate={setPage} />
 
-      <section className="welcome-panel">
-        <p className="eyebrow">Sesión protegida</p>
-        <h1>¡Hola!</h1>
-        <p>Has iniciado sesión correctamente.</p>
-        {errorMessage && (
-          <p className="form-error" role="alert">
-            {errorMessage}
-          </p>
-        )}
-      </section>
-    </main>
+      <div className="app-content">
+        <header className="app-header">
+          <span className="header-title">{page === 'home' ? 'Inicio' : 'Formulario'}</span>
+          <div className="account-controls">
+            <span className="account-email">{user.email}</span>
+            <button className="secondary-button" type="button" onClick={handleLogout}>
+              Cerrar sesión
+            </button>
+          </div>
+        </header>
+
+        <main className="page-content">
+          {errorMessage && (
+            <p className="form-error" role="alert">
+              {errorMessage}
+            </p>
+          )}
+          {page === 'home' ? (
+            <section className="welcome-panel">
+              <p className="eyebrow">Sesión protegida</p>
+              <h1>¡Hola!</h1>
+              <p className="panel-description">Has iniciado sesión correctamente.</p>
+            </section>
+          ) : (
+            <FormPage />
+          )}
+        </main>
+      </div>
+    </div>
   )
 }
 

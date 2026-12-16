@@ -148,8 +148,19 @@
 }
 
 .app-shell {
+  display: flex;
   min-height: 100svh;
   background: #f5f6fa;
+}
+
+button:focus-visible {
+  outline: 2px solid #5548e8;
+  outline-offset: 2px;
+}
+
+.app-content {
+  min-width: 0;
+  flex: 1;
 }
 
 .app-header {
@@ -158,30 +169,21 @@
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  padding: 12px max(24px, calc((100vw - 1120px) / 2));
+  padding: 12px 32px;
   box-sizing: border-box;
   border-bottom: 1px solid #e8eaf0;
   background: #fff;
 }
 
-.app-brand,
+.header-title {
+  color: #393d50;
+  font-size: 14px;
+  font-weight: 650;
+}
+
 .account-controls {
   display: flex;
   align-items: center;
-}
-
-.app-brand {
-  gap: 11px;
-  color: #171a2b;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.app-brand .brand-mark {
-  width: 36px;
-  height: 36px;
-  border-radius: 11px;
-  font-size: 18px;
 }
 
 .account-controls {
@@ -203,9 +205,12 @@
   background: #f7f7fa;
 }
 
+.page-content {
+  width: min(100% - 64px, 960px);
+  margin: 48px auto;
+}
+
 .welcome-panel {
-  width: min(100% - 48px, 960px);
-  margin: 64px auto;
   padding: 44px;
   box-sizing: border-box;
   border: 1px solid #e8eaf0;
@@ -218,7 +223,7 @@
   margin-top: 0;
 }
 
-.welcome-panel > p:last-child {
+.panel-description {
   margin-top: 12px;
   color: #70758a;
 }
@@ -228,9 +233,13 @@
     padding: 30px 24px;
   }
 
-  .app-header {
-    align-items: flex-start;
+  .app-shell {
     flex-direction: column;
+  }
+
+  .app-header {
+    flex-wrap: wrap;
+    padding: 16px 24px;
   }
 
   .account-controls {
@@ -244,8 +253,12 @@
     white-space: nowrap;
   }
 
+  .page-content {
+    width: calc(100% - 48px);
+    margin: 32px auto;
+  }
+
   .welcome-panel {
-    margin-top: 32px;
     padding: 30px 24px;
   }
 }
