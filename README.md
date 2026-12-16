@@ -21,6 +21,11 @@ maestros se generan al guardar: el usuario autenticado y la fecha UTC. El menú
 está separado en `src/layouts/Sidebar.tsx`, con sus estilos en
 `src/layouts/Sidebar.css`.
 
+El menú **Solicitudes** muestra las solicitudes visibles para el usuario según
+las políticas RLS; cada una tiene una vista de detalles de solo lectura. Al crear
+una solicitud, se actualiza la lista. El selector de documentos es únicamente
+visual: todavía no sube ni almacena archivos.
+
 Los selectores del formulario consultan las tablas `proveedor`, `concepto_solicitud`,
 `banco` y `cambio_moneda`, usando las columnas `id` y `nombre`. Los usuarios autenticados
 necesitan permisos de lectura y políticas RLS adecuadas para estas tablas.
@@ -42,6 +47,20 @@ de `INSERT` y las políticas RLS correspondientes para `solicitud_pago` y
 `cambio_moneda`. Las políticas de inserción deben impedir que un usuario cree
 solicitudes o detalles en nombre de otros usuarios. No desactives RLS para
 resolver errores de permisos.
+
+Para consultar los detalles, `authenticated` también necesita permisos `SELECT`
+y políticas RLS que permitan leer los detalles de sus solicitudes y los nombres
+relacionados de `proveedor`, `concepto_solicitud`, `cuenta_bancaria`, `banco` y
+`cambio_moneda`. La lista nunca elude RLS y no expone solicitudes que la política
+del usuario no permita consultar.
+
+Si aún no hay una política de lectura de detalles, ejecuta una vez
+`supabase/migrations/20261216173831_read_own_request_details.sql` en Supabase.
+Requiere que `solicitud_pago`, `detalle_solicitud` y `cuenta_bancaria` tengan
+RLS activo. Permite leer los detalles y el banco de cuentas relacionadas con
+solicitudes propias, incluso si una cuenta deja de estar activa. Revisa también
+las políticas existentes: las políticas permisivas de PostgreSQL se combinan y
+pueden conceder acceso adicional.
 
 Para consultar una tabla desde un componente:
 

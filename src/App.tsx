@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { User } from '@supabase/supabase-js'
 import FormPage from './FormPage'
+import RequestListPage from './RequestListPage'
+import RequestDetailPage from './RequestDetailPage'
 import Sidebar, { type Page } from './layouts/Sidebar'
 import { supabase } from './lib/supabase'
 import './App.css'
@@ -13,6 +15,8 @@ function App() {
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const [page, setPage] = useState<Page>('home')
+  const [selectedRequest, setSelectedRequest] = useState<string | number | null>(null)
+  const [createdRequest, setCreatedRequest] = useState<string | number | null>(null)
 
   useEffect(() => {
     const {
@@ -20,10 +24,21 @@ function App() {
     } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null)
       setCheckingSession(false)
+      if (!session) {
+        setPage('home')
+        setSelectedRequest(null)
+        setCreatedRequest(null)
+      }
     })
 
     return () => subscription.unsubscribe()
   }, [])
+
+  useEffect(() => {
+    if (createdRequest === null) return
+    const timer = window.setTimeout(() => setCreatedRequest(null), 8000)
+    return () => window.clearTimeout(timer)
+  }, [createdRequest])
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -126,7 +141,9 @@ function App() {
 
       <div className="app-content">
         <header className="app-header">
-          <span className="header-title">{page === 'home' ? 'Inicio' : 'Formulario'}</span>
+          <span className="header-title">
+            {page === 'home' ? 'Inicio' : page === 'form' ? 'Formulario' : 'Solicitudes'}
+          </span>
           <div className="account-controls">
             <span className="account-email">{user.email}</span>
             <button className="secondary-button" type="button" onClick={handleLogout}>
@@ -141,17 +158,40 @@ function App() {
               {errorMessage}
             </p>
           )}
-          {page === 'home' ? (
+          {page === 'home' && (
             <section className="welcome-panel">
               <p className="eyebrow">Sesión protegida</p>
               <h1>¡Hola!</h1>
               <p className="panel-description">Has iniciado sesión correctamente.</p>
             </section>
-          ) : (
-            <FormPage />
+          )}
+          {page === 'form' && (
+            <FormPage onCreated={(id) => {
+              setCreatedRequest(id)
+              setPage('requests')
+            }} />
+          )}
+          {page === 'requests' && (
+            <RequestListPage
+              onCreate={() => setPage('form')}
+              onOpen={(id) => {
+                setSelectedRequest(id)
+                setPage('request-detail')
+              }}
+            />
+          )}
+          {page === 'request-detail' && selectedRequest !== null && (
+            <RequestDetailPage
+              key={selectedRequest}
+              requestId={selectedRequest}
+              onBack={() => setPage('requests')}
+            />
           )}
         </main>
       </div>
+      {createdRequest !== null && (
+        <p className="save-success" role="status">Solicitud creada</p>
+      )}
     </div>
   )
 }

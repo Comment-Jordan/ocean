@@ -1,6 +1,6 @@
 import './Sidebar.css'
 
-export type Page = 'home' | 'form'
+export type Page = 'home' | 'form' | 'requests' | 'request-detail'
 
 type SidebarProps = {
   page: Page
@@ -25,6 +25,14 @@ function Sidebar({ page, onNavigate }: SidebarProps) {
           onClick={() => onNavigate('home')}
         >
           Inicio
+        </button>
+        <button
+          className={page === 'requests' || page === 'request-detail' ? 'nav-item active' : 'nav-item'}
+          type="button"
+          aria-current={page === 'requests' || page === 'request-detail' ? 'page' : undefined}
+          onClick={() => onNavigate('requests')}
+        >
+          Solicitudes
         </button>
         <button
           className={page === 'form' ? 'nav-item active' : 'nav-item'}

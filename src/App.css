@@ -228,6 +228,22 @@ button:focus-visible {
   color: #70758a;
 }
 
+.save-success {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 10;
+  max-width: calc(100vw - 48px);
+  margin: 0;
+  padding: 14px 18px;
+  border: 1px solid #a7e1be;
+  border-radius: 10px;
+  background: #e9f8ef;
+  color: #125c38;
+  box-shadow: 0 8px 24px rgba(27, 35, 67, 0.15);
+  font-size: 14px;
+}
+
 @media (max-width: 560px) {
   .auth-card {
     padding: 30px 24px;

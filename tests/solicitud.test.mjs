@@ -7,7 +7,7 @@ let server
 let buildRequestDetails
 
 before(async () => {
-  server = await createServer({ server: { middlewareMode: true }, appType: 'custom' })
+  server = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom' })
   const module = await server.ssrLoadModule(resolve('src', 'lib', 'solicitud.ts'))
   buildRequestDetails = module.buildRequestDetails
 })

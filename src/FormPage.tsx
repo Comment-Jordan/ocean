@@ -24,14 +24,21 @@ function isCatalogOption(value: unknown): value is CatalogOption {
   )
 }
 
-function FormPage() {
+function FormPage({ onCreated }: { onCreated: (id: string | number) => void }) {
   const [catalogs, setCatalogs] = useState(initialCatalogs)
   const [details, setDetails] = useState([0])
   const nextDetailId = useRef(1)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
-  const [savedId, setSavedId] = useState<string | number | null>(null)
   const savingRef = useRef(false)
+  const mountedRef = useRef(false)
+
+  useEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -107,7 +114,6 @@ function FormPage() {
     event.preventDefault()
     if (savingRef.current) return
     setSaveError('')
-    setSavedId(null)
 
     if (details.length === 0) {
       setSaveError('Agrega al menos un detalle antes de guardar.')
@@ -140,13 +146,14 @@ function FormPage() {
         throw new Error('La solicitud se envió, pero no se recibió su identificador. Verifica antes de intentar nuevamente.')
       }
 
-      setSavedId(data)
-      setDetails([nextDetailId.current++])
+      if (mountedRef.current) onCreated(data)
     } catch (error) {
-      setSaveError(error instanceof Error ? error.message : 'No se pudo guardar la solicitud.')
+      if (mountedRef.current) {
+        setSaveError(error instanceof Error ? error.message : 'No se pudo guardar la solicitud.')
+      }
     } finally {
       savingRef.current = false
-      setSaving(false)
+      if (mountedRef.current) setSaving(false)
     }
   }
 
@@ -176,9 +183,6 @@ function FormPage() {
           </button>
         </fieldset>
         {saveError && <p className="form-error" role="alert">{saveError}</p>}
-        {savedId !== null && (
-          <p className="save-success" role="status">Solicitud {savedId} guardada correctamente.</p>
-        )}
         <button className="primary-button" type="submit" disabled={saving}>
           {saving ? 'Guardando...' : 'Guardar'}
         </button>
