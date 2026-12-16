@@ -2,6 +2,31 @@
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
+## Conectar con Supabase
+
+El cliente de Supabase está disponible en `src/lib/supabase.ts`. Configura
+`VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` en `.env.local`; puedes
+copiarlas desde la sección **Connect** de tu proyecto en Supabase. También se
+acepta `VITE_SUPABASE_ANON_KEY` por compatibilidad. Nunca pongas la clave
+`service_role` en una aplicación de navegador.
+
+La aplicación inicia en una pantalla de login y solo muestra su contenido cuando
+Supabase Auth confirma una sesión. Inicia sesión con un usuario existente en
+**Authentication → Users** de Supabase. El SDK conserva y restaura la sesión al
+recargar la página.
+
+Para consultar una tabla desde un componente:
+
+```ts
+import { supabase } from './lib/supabase'
+
+const { data, error } = await supabase.from('tu_tabla').select('*')
+if (error) throw error
+```
+
+Reemplaza `tu_tabla` por una tabla existente y revisa sus políticas de Row Level
+Security (RLS) para permitir solo el acceso que tu aplicación necesita.
+
 Currently, two official plugins are available:
 
 - [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
