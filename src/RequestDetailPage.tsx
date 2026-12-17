@@ -1,4 +1,5 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useState } from 'react'
+import RequestDocument from './components/RequestDocument'
 import { formatCreatedAt, formatInvoiceDate } from './lib/requestDates'
 import { isRequestDetail, type Relation, type RequestDetail } from './lib/requestDetails'
 import { supabase } from './lib/supabase'
@@ -7,7 +8,7 @@ import './RequestPages.css'
 type DetailState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
-  | { status: 'ready'; createdAt: string; details: RequestDetail[] }
+  | { status: 'ready'; createdAt: string; requestStatus: string | null; details: RequestDetail[] }
 
 function relationName(relation: Relation, id: string | number) {
   return relation?.nombre ?? `No disponible (ID ${id})`
@@ -20,8 +21,6 @@ function RequestDetailPage({
   requestId: string | number
   onBack: () => void
 }) {
-  const fileInputId = useId()
-  const [fileName, setFileName] = useState('')
   const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState<DetailState>({ status: 'loading' })
 
@@ -67,7 +66,7 @@ function RequestDetailPage({
     async function loadDetail() {
       try {
         const [requestResult, details] = await Promise.all([
-          supabase.from('solicitud_pago').select('id, created_at').eq('id', requestId).maybeSingle(),
+          supabase.from('solicitud_pago').select('id, created_at, estatus_solicitud').eq('id', requestId).maybeSingle(),
           loadAllDetails(),
         ])
 
@@ -78,10 +77,14 @@ function RequestDetailPage({
         if (typeof requestResult.data.created_at !== 'string') {
           throw new Error('La fecha de la solicitud no tiene el formato esperado.')
         }
+        if (requestResult.data.estatus_solicitud !== null && typeof requestResult.data.estatus_solicitud !== 'string') {
+          throw new Error('El estatus de la solicitud no tiene el formato esperado.')
+        }
         if (active) {
           setState({
             status: 'ready',
             createdAt: requestResult.data.created_at,
+            requestStatus: requestResult.data.estatus_solicitud,
             details,
           })
         }
@@ -110,7 +113,9 @@ function RequestDetailPage({
           <h1 id="request-detail-title">Solicitud #{requestId}</h1>
           {state.status === 'ready' && <p>Creada el {formatCreatedAt(state.createdAt)}</p>}
         </div>
-        <span className="read-only-badge">Solo lectura</span>
+        <span className="read-only-badge">
+          {state.status === 'ready' ? `Estatus: ${state.requestStatus ?? 'sin asignar'}` : 'Detalles de solo lectura'}
+        </span>
       </div>
 
       {state.status === 'loading' && <p className="requests-feedback" role="status">Cargando detalle...</p>}
@@ -154,21 +159,13 @@ function RequestDetailPage({
             ))}
           </div>
 
-          <section className="document-section" aria-labelledby="document-title">
-            <div className="document-heading">
-              <div>
-                <h2 id="document-title">Documento de soporte</h2>
-                <p>Selecciona el documento que acompañará esta solicitud.</p>
-              </div>
-            </div>
-            <label className="document-dropzone" htmlFor={fileInputId}>
-              <input id={fileInputId} type="file" onChange={(event) => setFileName(event.target.files?.[0]?.name ?? '')} />
-              <span className="document-icon" aria-hidden="true">↑</span>
-              <strong>{fileName || 'Selecciona un documento'}</strong>
-              <span>{fileName ? 'Haz clic para seleccionar otro archivo' : 'Haz clic aquí para elegir un archivo'}</span>
-            </label>
-            <p className="document-note">La carga y el almacenamiento del documento aún no están disponibles.</p>
-          </section>
+          <RequestDocument
+            requestId={requestId}
+            requestStatus={state.requestStatus}
+            onUploaded={() => setState((current) => current.status === 'ready'
+              ? { ...current, requestStatus: '2' }
+              : current)}
+          />
         </>
       )}
     </section>

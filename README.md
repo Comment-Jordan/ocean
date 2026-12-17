@@ -23,8 +23,23 @@ está separado en `src/layouts/Sidebar.tsx`, con sus estilos en
 
 El menú **Solicitudes** muestra las solicitudes visibles para el usuario según
 las políticas RLS; cada una tiene una vista de detalles de solo lectura. Al crear
-una solicitud, se actualiza la lista. El selector de documentos es únicamente
-visual: todavía no sube ni almacena archivos.
+una solicitud, se actualiza la lista.
+
+Para mostrar solicitante, departamento y estatus en la lista, ejecuta una sola vez
+`supabase/migrations/20261216190000_request_list_metadata.sql` en el SQL Editor.
+Requiere RLS activo en `solicitud_pago`, `usuario_departamento`, `departamento`
+y `estatus_solicitud`. El script sincroniza el correo de Auth en una tabla
+protegida; solo se muestran correos de creadores de solicitudes visibles según
+RLS. Si el usuario tiene varios departamentos se utiliza el vínculo con mayor
+`usuario_departamento.id`. Si falta un correo, departamento o nombre de
+estatus, la lista lo indica como no disponible.
+
+La migración concede lectura limitada a las columnas necesarias y añade políticas
+de lectura para los datos relacionados con solicitudes visibles. Revisa las
+políticas existentes: las políticas permisivas se combinan con OR y pueden
+conceder acceso adicional. El script debe ejecutarse con permisos para crear un
+trigger en `auth.users`; los correos quedan sincronizados al crear usuarios o
+actualizar su correo.
 
 Los selectores del formulario consultan las tablas `proveedor`, `concepto_solicitud`,
 `banco` y `cambio_moneda`, usando las columnas `id` y `nombre`. Los usuarios autenticados
@@ -39,6 +54,11 @@ Editor de Supabase antes de usar **Guardar**. La segunda migración requiere que
 función inserta la solicitud y sus detalles en una sola transacción,
 seleccionando para cada banco la cuenta activa con mayor `id`. Si no hay una
 cuenta activa accesible o falla una inserción, se revierte toda la solicitud.
+
+Ejecuta también `supabase/migrations/20261216175043_default_solicitud_estatus.sql`
+para que las solicitudes nuevas reciban por defecto el estatus `1` (por
+autorizar). El cambio no modifica las solicitudes existentes; si hay una clave
+foránea de estatus, el registro `1` debe existir.
 
 La función usa los permisos del usuario autenticado. Configura los privilegios
 de `INSERT` y las políticas RLS correspondientes para `solicitud_pago` y
@@ -61,6 +81,42 @@ RLS activo. Permite leer los detalles y el banco de cuentas relacionadas con
 solicitudes propias, incluso si una cuenta deja de estar activa. Revisa también
 las políticas existentes: las políticas permisivas de PostgreSQL se combinan y
 pueden conceder acceso adicional.
+
+### Documentos de solicitud
+
+Antes de ejecutar `supabase/migrations/20261216180000_documento_solicitud.sql`:
+
+1. En **Storage**, configura el bucket existente `solicitudes` como **privado**.
+   Esto afecta los enlaces públicos existentes de todo el bucket.
+2. Limita el bucket a 20 MB (20.971.520 bytes) y a los tipos MIME
+   `application/pdf`, `image/jpeg` e `image/png`. El límite global de Storage
+   debe permitir al menos ese tamaño.
+3. Revisa las políticas existentes de `storage.objects` y `solicitud_pago`: las
+   políticas permisivas se combinan y otras políticas podrían conceder acceso
+   adicional. El script agrega políticas limitadas al propietario; no elimina
+   las existentes.
+
+Puedes comprobar la configuración desde el SQL Editor:
+
+```sql
+select id, public, file_size_limit, allowed_mime_types
+from storage.buckets
+where id = 'solicitudes';
+```
+
+Luego ejecuta la migración en el SQL Editor. Crea `solicitud_documento` con una
+fila por solicitud y registra el archivo y el cambio de estatus `1` a `2` en
+una misma transacción de base de datos. Solo el propietario puede subirlo y no
+se permite reemplazarlo. El archivo puede descargarse desde el detalle de la
+solicitud.
+
+La subida a Storage y la transacción de base de datos son operaciones separadas.
+Si se interrumpe la conexión, usa **Reintentar** sin salir de la pantalla. Si
+se abandona la pantalla antes de completar el registro, podría quedar un archivo
+privado sin asociar; un administrador debe comprobarlo y limpiarlo desde Storage
+si corresponde. Las restricciones comprueban extensión, MIME y tamaño, pero no
+analizan el contenido del archivo.
+La aplicación necesita HTTPS o localhost para generar rutas únicas de archivo.
 
 Para consultar una tabla desde un componente:
 

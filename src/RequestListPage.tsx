@@ -3,7 +3,16 @@ import { formatCreatedAt } from './lib/requestDates'
 import { supabase } from './lib/supabase'
 import './RequestPages.css'
 
-type RequestSummary = { id: string | number; created_at: string }
+type RequestSummary = {
+  id: string | number
+  created_at: string
+  estatus_solicitud: string | null
+  correo: string | null
+  departamento: string | null
+  estatus: string | null
+}
+type RequestRecord = Pick<RequestSummary, 'id' | 'created_at' | 'estatus_solicitud'>
+type RequestMetadata = Pick<RequestSummary, 'id' | 'correo' | 'departamento' | 'estatus'>
 type ListState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
@@ -11,13 +20,23 @@ type ListState =
 
 const pageSize = 20
 
-function isRequestSummary(value: unknown): value is RequestSummary {
+function isRequestRecord(value: unknown): value is RequestRecord {
   if (typeof value !== 'object' || value === null) return false
-  if (!('id' in value) || !('created_at' in value)) return false
+  if (!('id' in value) || !('created_at' in value) || !('estatus_solicitud' in value)) return false
   return (
     (typeof value.id === 'number' || typeof value.id === 'string') &&
-    typeof value.created_at === 'string'
+    typeof value.created_at === 'string' &&
+    (value.estatus_solicitud === null || typeof value.estatus_solicitud === 'string')
   )
+}
+
+function isRequestMetadata(value: unknown): value is RequestMetadata {
+  if (typeof value !== 'object' || value === null) return false
+  if (!('id' in value) || !('correo' in value) || !('departamento' in value) || !('estatus' in value)) return false
+  return (typeof value.id === 'string' || typeof value.id === 'number') &&
+    (value.correo === null || typeof value.correo === 'string') &&
+    (value.departamento === null || typeof value.departamento === 'string') &&
+    (value.estatus === null || typeof value.estatus === 'string')
 }
 
 function RequestListPage({
@@ -40,18 +59,32 @@ function RequestListPage({
       try {
         const { data, error, count } = await supabase
           .from('solicitud_pago')
-          .select('id, created_at', { count: 'exact' })
+          .select('id, created_at, estatus_solicitud', { count: 'exact' })
           .order('id', { ascending: false })
           .range(offset, offset + pageSize - 1)
 
         if (error) throw new Error(error.message)
-        if (count === null || !data || !data.every(isRequestSummary)) {
+        if (count === null || !data || !data.every(isRequestRecord)) {
           throw new Error('La respuesta de solicitudes no tiene el formato esperado.')
         }
         if (data.length === 0 && offset < count) {
           throw new Error('No se pudieron cargar las solicitudes de esta página.')
         }
-        if (active) setState({ status: 'ready', requests: data, count })
+        let requests: RequestSummary[] = []
+        if (data.length > 0) {
+          const result = await supabase.rpc('datos_lista_solicitudes', { p_ids: data.map((request) => request.id) })
+          if (result.error) throw new Error(result.error.message)
+          if (!result.data || !Array.isArray(result.data) || !result.data.every(isRequestMetadata)) {
+            throw new Error('Los datos adicionales de las solicitudes no tienen el formato esperado.')
+          }
+          const metadata = new Map(result.data.map((item) => [String(item.id), item]))
+          requests = data.map((request) => {
+            const item = metadata.get(String(request.id))
+            if (!item) throw new Error('Una solicitud dejó de estar disponible. Vuelve a cargar la lista.')
+            return { ...request, correo: item.correo, departamento: item.departamento, estatus: item.estatus }
+          })
+        }
+        if (active) setState({ status: 'ready', requests, count })
       } catch (error) {
         if (active) {
           setState({
@@ -129,6 +162,11 @@ function RequestListPage({
                   <span className="request-row-content">
                     <strong>Solicitud #{request.id}</strong>
                     <span>Creada el {formatCreatedAt(request.created_at)}</span>
+                    <span className="request-row-metadata">
+                      <span><b>Solicitante:</b> {request.correo ?? 'No disponible'}</span>
+                      <span><b>Departamento:</b> {request.departamento ?? 'No disponible'}</span>
+                      <span><b>Estatus:</b> {request.estatus ?? (request.estatus_solicitud === null ? 'Sin asignar' : `No disponible (ID ${request.estatus_solicitud})`)}</span>
+                    </span>
                   </span>
                   <span className="request-row-action">Ver detalle <span aria-hidden="true">→</span></span>
                 </button>
