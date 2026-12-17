@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { User } from '@supabase/supabase-js'
+import DashboardPage from './DashboardPage'
 import FormPage from './FormPage'
 import RequestListPage from './RequestListPage'
 import RequestDetailPage from './RequestDetailPage'
@@ -159,11 +160,7 @@ function App() {
             </p>
           )}
           {page === 'home' && (
-            <section className="welcome-panel">
-              <p className="eyebrow">Sesión protegida</p>
-              <h1>¡Hola!</h1>
-              <p className="panel-description">Has iniciado sesión correctamente.</p>
-            </section>
+            <DashboardPage onOpenRequests={() => setPage('requests')} />
           )}
           {page === 'form' && (
             <FormPage onCreated={(id) => {

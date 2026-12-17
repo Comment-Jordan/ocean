@@ -41,6 +41,26 @@ conceder acceso adicional. El script debe ejecutarse con permisos para crear un
 trigger en `auth.users`; los correos quedan sincronizados al crear usuarios o
 actualizar su correo.
 
+### Dashboard de inicio
+
+Ejecuta una sola vez `supabase/migrations/20261216191000_dashboard_solicitudes.sql`
+con un rol que pueda leer todas las filas de `solicitud_pago`, `detalle_solicitud`,
+`usuario_departamento` y `departamento`, sin restricciones RLS. El dashboard
+muestra el histórico completo, cuenta como autorizadas las solicitudes con
+estatus `2` y suma sus detalles separando MXN (`cambio_moneda = 1`) y USD
+(`cambio_moneda = 2`), sin convertir ni mezclar monedas.
+
+Todos los usuarios autenticados pueden consultar estos indicadores globales,
+incluso si RLS les impide consultar algunas solicitudes individuales. La función
+solo devuelve agregados; no modifica los permisos de lectura de solicitudes ni
+sus detalles. Revisa esta autorización antes de aplicar la migración.
+
+El departamento es el vínculo actual de mayor ID del solicitante, no un dato
+histórico: cambiarlo afecta también los indicadores de solicitudes anteriores.
+Las solicitudes sin vínculo se agrupan como «Sin departamento». La fecha mensual
+usa la fecha de creación almacenada en UTC. Se advierte si hay solicitudes
+autorizadas sin detalles, importes inválidos o monedas distintas de 1 y 2.
+
 Los selectores del formulario consultan las tablas `proveedor`, `concepto_solicitud`,
 `banco` y `cambio_moneda`, usando las columnas `id` y `nombre`. Los usuarios autenticados
 necesitan permisos de lectura y políticas RLS adecuadas para estas tablas.
