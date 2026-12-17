@@ -2,6 +2,26 @@
 
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
+## Publicar en GitHub Pages
+
+La aplicación está configurada para el repositorio `Comment-Jordan/ocean`, con
+la ruta base `/ocean/` de Vite. Para publicar:
+
+1. En GitHub, abre **Settings → Pages** y elige **Deploy from a branch** como
+   origen. Selecciona la rama `gh-pages` y la carpeta `/(root)`.
+2. Desde la raíz del proyecto, ejecuta:
+
+   ```sh
+   npm run deploy
+   ```
+
+El comando compila la aplicación y publica el contenido de `dist` en la rama
+`gh-pages`. Cuando termine, estará disponible en
+https://comment-jordan.github.io/ocean/. Si la aplicación usa Supabase,
+configura las variables `VITE_SUPABASE_URL` y
+`VITE_SUPABASE_PUBLISHABLE_KEY` en `.env.local` antes de compilar; no subas ese
+archivo al repositorio.
+
 ## Conectar con Supabase
 
 El cliente de Supabase está disponible en `src/lib/supabase.ts`. Configura
