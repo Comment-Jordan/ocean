@@ -42,9 +42,11 @@ function isRequestMetadata(value: unknown): value is RequestMetadata {
 function RequestListPage({
   onOpen,
   onCreate,
+  refreshVersion,
 }: {
   onOpen: (id: string | number) => void
   onCreate: () => void
+  refreshVersion: number
 }) {
   const [page, setPage] = useState(0)
   const [offsets, setOffsets] = useState([0])
@@ -97,7 +99,7 @@ function RequestListPage({
 
     void loadRequests()
     return () => { active = false }
-  }, [offset, attempt])
+  }, [offset, attempt, refreshVersion])
 
   function changePage(nextPage: number) {
     if (nextPage > page && state.status === 'ready') {

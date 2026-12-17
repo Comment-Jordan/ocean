@@ -25,6 +25,24 @@ El menú **Solicitudes** muestra las solicitudes visibles para el usuario según
 las políticas RLS; cada una tiene una vista de detalles de solo lectura. Al crear
 una solicitud, se actualiza la lista.
 
+Para recibir avisos de nuevas solicitudes en cualquier pantalla, ejecuta una
+sola vez `supabase/migrations/20261216193000_notificaciones_solicitudes.sql`
+en el SQL Editor. Usa Supabase Realtime Broadcast en un canal privado: todos los
+usuarios autenticados reciben un aviso genérico cuando se crea una solicitud,
+sin recibir el registro ni sus datos. La lista se actualiza conservando la página
+actual y sigue respetando RLS, por lo que una solicitud anunciada puede no ser
+visible para ese usuario.
+
+El aviso solo llega mientras la aplicación está conectada; no es una bandeja
+persistente. Tras una reconexión se actualiza la lista, pero no se recuperan
+notificaciones perdidas. Si falla la conexión, aparece una opción para reconectar.
+Revisa las políticas existentes de `realtime.messages`: las políticas permisivas
+se combinan y una política de inserción amplia podría permitir avisos falsos.
+La creación de solicitudes y el envío del aviso forman parte de la misma
+transacción: si el trigger lanza un error, se revierte la creación. En algunas
+fallas Supabase `realtime.send` registra una advertencia y descarta el aviso sin
+abortar la transacción; revisa los logs de Postgres y Realtime si no llegan avisos.
+
 Para mostrar solicitante, departamento y estatus en la lista, ejecuta una sola vez
 `supabase/migrations/20261216190000_request_list_metadata.sql` en el SQL Editor.
 Requiere RLS activo en `solicitud_pago`, `usuario_departamento`, `departamento`

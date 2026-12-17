@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import type { User } from '@supabase/supabase-js'
 import DashboardPage from './DashboardPage'
 import FormPage from './FormPage'
@@ -6,6 +6,7 @@ import RequestListPage from './RequestListPage'
 import RequestDetailPage from './RequestDetailPage'
 import Sidebar, { type Page } from './layouts/Sidebar'
 import { supabase } from './lib/supabase'
+import { watchNewRequests } from './lib/requestNotifications'
 import './App.css'
 
 function App() {
@@ -17,7 +18,11 @@ function App() {
   const [errorMessage, setErrorMessage] = useState('')
   const [page, setPage] = useState<Page>('home')
   const [selectedRequest, setSelectedRequest] = useState<string | number | null>(null)
-  const [createdRequest, setCreatedRequest] = useState<string | number | null>(null)
+  const [notice, setNotice] = useState<{ type: 'created' } | { type: 'incoming'; count: number } | null>(null)
+  const [refreshVersion, setRefreshVersion] = useState(0)
+  const [realtimeAttempt, setRealtimeAttempt] = useState(0)
+  const [realtimeError, setRealtimeError] = useState<string | null>(null)
+  const realtimeCleanup = useRef<Promise<void>>(Promise.resolve())
 
   useEffect(() => {
     const {
@@ -28,7 +33,8 @@ function App() {
       if (!session) {
         setPage('home')
         setSelectedRequest(null)
-        setCreatedRequest(null)
+        setNotice(null)
+        setRealtimeError(null)
       }
     })
 
@@ -36,10 +42,33 @@ function App() {
   }, [])
 
   useEffect(() => {
-    if (createdRequest === null) return
-    const timer = window.setTimeout(() => setCreatedRequest(null), 8000)
+    if (notice === null) return
+    const timer = window.setTimeout(() => setNotice(null), 8000)
     return () => window.clearTimeout(timer)
-  }, [createdRequest])
+  }, [notice])
+
+  useEffect(() => {
+    if (!user?.id) return
+    const stop = watchNewRequests(supabase, {
+      onRequest: () => {
+        setRefreshVersion((current) => current + 1)
+        setNotice((current) => ({
+          type: 'incoming',
+          count: current?.type === 'incoming' ? current.count + 1 : 1,
+        }))
+      },
+      onConnected: () => {
+        setRealtimeError(null)
+        setRefreshVersion((current) => current + 1)
+      },
+      onError: (message) => setRealtimeError(message),
+    }, realtimeCleanup.current)
+    return () => {
+      realtimeCleanup.current = stop().catch((error: unknown) => {
+        console.error('Error al cerrar el canal de notificaciones:', error)
+      })
+    }
+  }, [user?.id, realtimeAttempt])
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -122,7 +151,6 @@ function App() {
                 {errorMessage}
               </p>
             )}
-
             <button className="primary-button" type="submit" disabled={submitting}>
               {submitting ? 'Iniciando sesión...' : 'Iniciar sesión'}
             </button>
@@ -159,17 +187,27 @@ function App() {
               {errorMessage}
             </p>
           )}
+          {realtimeError && (
+            <div className="realtime-warning" role="alert">
+              <span>No se pueden recibir avisos en tiempo real: {realtimeError}</span>
+              <button className="secondary-button" type="button" onClick={() => {
+                setRealtimeError(null)
+                setRealtimeAttempt((current) => current + 1)
+              }}>Reconectar</button>
+            </div>
+          )}
           {page === 'home' && (
             <DashboardPage onOpenRequests={() => setPage('requests')} />
           )}
           {page === 'form' && (
-            <FormPage onCreated={(id) => {
-              setCreatedRequest(id)
+            <FormPage onCreated={() => {
+              setNotice({ type: 'created' })
               setPage('requests')
             }} />
           )}
           {page === 'requests' && (
             <RequestListPage
+              refreshVersion={refreshVersion}
               onCreate={() => setPage('form')}
               onOpen={(id) => {
                 setSelectedRequest(id)
@@ -186,8 +224,10 @@ function App() {
           )}
         </main>
       </div>
-      {createdRequest !== null && (
-        <p className="save-success" role="status">Solicitud creada</p>
+      {notice !== null && (
+        <p className="save-success" role="status">
+          {notice.type === 'created' ? 'Solicitud creada' : notice.count === 1 ? 'Nueva solicitud registrada' : `${notice.count} nuevas solicitudes registradas`}
+        </p>
       )}
     </div>
   )

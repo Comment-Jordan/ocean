@@ -244,6 +244,25 @@ button:focus-visible {
   font-size: 14px;
 }
 
+.realtime-warning {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 14px 16px;
+  border: 1px solid #f0d7a4;
+  border-radius: 10px;
+  background: #fff9ec;
+  color: #79550e;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.realtime-warning button {
+  flex-shrink: 0;
+}
+
 @media (max-width: 560px) {
   .auth-card {
     padding: 30px 24px;
@@ -276,5 +295,10 @@ button:focus-visible {
 
   .welcome-panel {
     padding: 30px 24px;
+  }
+
+  .realtime-warning {
+    align-items: flex-start;
+    flex-direction: column;
   }
 }
